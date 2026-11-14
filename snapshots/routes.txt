@@ -37,6 +37,7 @@
 /setup-internet-connection/wifi-success-second
 /sign-in
 /sign-up
+/suggest-idea
 /wifi
 /wifi-password
 /wifi-success

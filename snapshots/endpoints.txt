@@ -5,6 +5,7 @@
 /v1/auth/token/refresh/
 /v1/auth/user/
 /v1/customer/external-connections/
+/v1/customer/feature-request/
 /v1/customer/products/
 /v1/customer/products/insights/
 /v1/customer/products/tado-rooms-status/

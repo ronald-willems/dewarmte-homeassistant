@@ -3,6 +3,7 @@ PATCH /v1/customer/products/{id}/smart-control/: is_control_enabled, is_frank_en
 POST /v1/auth/reset_password/request_otp/: email
 POST /v1/auth/token/: email, password
 POST /v1/auth/token/refresh/: access, refresh
+POST /v1/customer/feature-request/: description, title
 POST /v1/customer/products/{id}/settings/advanced/: advanced_boost_mode_control, advanced_thermostat_delay
 POST /v1/customer/products/{id}/settings/backup-heating/: backup_heating_mode
 POST /v1/customer/products/{id}/settings/cooling/: cooling_control_mode, cooling_duration, cooling_schedules, cooling_temperature, thermostat_type
