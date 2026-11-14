@@ -126,17 +126,20 @@ The web app at `mydewarmte.com` is a Flutter app, so `main.dart.js` contains the
 
 **6. Watch for upstream changes before users report them**
 ```bash
-python scripts/dewarmte-watch.py run            # fetch → snapshot → diff → draft issues
+python scripts/dewarmte-watch.py run            # fetch → snapshot → diff → Claude triage
+python scripts/dewarmte-watch.py triage --show-prompt   # what Claude is asked, free
 python scripts/dewarmte-watch.py diff           # changes vs the committed snapshot
 python scripts/dewarmte-watch.py diff --base v2.4.3
 python scripts/dewarmte-watch.py file-issues    # dry run; --yes creates them
 ```
 DeWarmte ships features silently; this turns their deploys into a reviewable diff. `snapshots/` holds sorted, one-item-per-line text extracted from the bundle (API endpoints, write bodies, fields read per model, enum vocabularies, the settings model) and, when `tests/secrets.yaml` exists, from the live API (response key paths and `OPTIONS` choices — never values or device ids). The files are the diff tool: `git diff snapshots/` is the review, and committing `snapshots/` records that a version was looked at.
 - `run` stops early when the bundle's Last-Modified and size match `snapshots/bundle.json`; `--force` overrides.
-- `draft` writes one file per topic to `.cache/dewarmte-watch/issues/` (all sections a feature like `legionella` touches, together). Delete a draft to reject it; `file-issues --yes` posts the rest with the `upstream-change` label plus `bug` or `enhancement`, moves each to `issues/filed/` with its URL, and never files the same change set twice (marker comment in the body).
-- The bug/enhancement rule is deliberately simple: removed or changed upstream and *used in our code* (string, attribute or identifier; comments don't count) → bug; added upstream and unused → enhancement; everything else is shown in the diff only.
+- `triage` groups the changes per topic (all sections a feature like `legionella` touches, together) and asks Claude, via headless Claude Code (`claude -p`, read-only Read/Grep/Glob in this repo, structured JSON output), for a verdict per topic: `bug` (breaking upstream change), `enhancement` with a fit of `core` / `good` / `marginal` / `out_of_scope`, or `no_issue`, plus whether an issue is needed. The rules it judges by are in `docs/PROJECT_SCOPE.md` (purpose, fit definitions, declined decisions like #31–#33); edit that file to steer the triage, not the script. Every verdict goes to `.cache/dewarmte-watch/triage.md`; only topics that need an issue get a draft in `.cache/dewarmte-watch/issues/`.
+- Verdicts are cached per change set in `.cache/dewarmte-watch/triage/`, so reruns are free and a deleted (rejected) draft is never drafted again; `--retriage` asks again. Default model is the `opus` alias (newest Opus the installed CLI supports; `--model` overrides). A call costs about $0.10–0.50 in API-equivalent usage.
+- Delete a draft to reject it; `file-issues --yes` posts the rest with `upstream-change` plus `bug` or `enhancement` and a `fit:<fit>` label (created on first use), moves each to `issues/filed/` with its URL, and never files the same change set twice (marker comment in the body).
+- Deterministic vs AI: the diff, the topic grouping and the keys are plain code; the script also hands Claude computed facts (which names our code uses, at which `path:line`), but generic names like `title` or `request` give false hits, so the verdict is Claude's after checking the code.
 - Flutter upgrades change the bundle hash without changing any section; that shows as "bundle changed, no snapshot changes" and only `bundle.json` needs committing.
-- All logic lives in the script so a later GitHub Actions cron is glue only: run `fetch` + `snapshot --no-api` + `diff`, open a PR with the snapshot change, review, then `file-issues` locally.
+- All logic lives in the script so a later GitHub Actions cron is glue only: run `fetch` + `snapshot --no-api` + `diff`, open a PR with the snapshot change, then `triage` and `file-issues` locally (triage needs a Claude Code login).
 
 **Which values does a settings field accept?** The backend is Django REST Framework, so an authenticated `OPTIONS` on a write endpoint returns the field metadata — including the authoritative list of choices, without writing anything:
 
